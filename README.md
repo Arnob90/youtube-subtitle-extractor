@@ -113,6 +113,6 @@ Package marker exposing `__version__`.
 - Python >= 3.14
 - `yt-dlp` (declared in `pyproject.toml`)
 
-## License
+## Author
 
-See `pyproject.toml` for author information.
+Arnob90 (arnob8066@gmail.com) — see `pyproject.toml`.

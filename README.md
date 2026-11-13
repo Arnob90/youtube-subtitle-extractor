@@ -46,6 +46,10 @@ sub-extractor "https://www.youtube.com/watch?v=VIDEO_ID"
 # Default English subtitles
 sub-extractor "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
+
+# Write it to a file
+sub-extractor "https://www.youtube.com/watch?v=dQw4w9WgXcQ" > extracted.txt
+
 # Spanish auto-generated captions
 sub-extractor --lang es "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
@@ -115,4 +119,4 @@ Package marker exposing `__version__`.
 
 ## Author
 
-Arnob90 (arnob8066@gmail.com) — see `pyproject.toml`.
+Arnob90 (<arnob8066@gmail.com>) — see `pyproject.toml`.

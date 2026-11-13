@@ -7,5 +7,5 @@ url="https://github.com/Arnob90/youtube-subtitle-extractor"
 license=("MIT")
 depends=("python" "python-yt-dlp")
 makedepends=("python-uv_build")
-source=("git+https://github.com/Arnob90/youtube-subtitle-extractor.git#tag=v0.1.0")
+source=("git+https://github.com/Arnob90/youtube-subtitle-extractor.git#tag=v${pkgver}")
 sha256sums=("SKIP")

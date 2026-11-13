@@ -6,17 +6,18 @@ pkgdesc="Download YouTube subtitles (json3) and print them as plaintext."
 arch=("any")
 url="https://github.com/Arnob90/youtube-subtitle-extractor"
 license=("MIT")
-depends=("python" "python-yt-dlp")
-makedepends=("python-uv_build" "python-wheel")
-checkdepends=()
-optdepends=()
-provides=("${pkgname}")
-conflicts=()
-replaces=()
-source=("git+https://github.com/Arnob90/youtube-subtitle-extractor.git#tag=v${pkgver}")
+depends=("python" "yt-dlp")
+makedepends=("python-build" "python-installer" "python-uv-build")
+source=("${pkgname}::git+${url}.git")
 sha256sums=("SKIP")
+
+build() {
+  cd "${srcdir}/${pkgname}"
+  python -m build --wheel --no-isolation
+}
 
 package() {
   cd "${srcdir}/${pkgname}"
-  python -m pip install --no-deps --root="${pkgdir}" --ignore-installed .
+  python -m installer --destdir="${pkgdir}" dist/*.whl
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

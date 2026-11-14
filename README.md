@@ -1,8 +1,8 @@
-# sub-extractor
+# youtube-subtitle-extractor
 
 Download YouTube subtitles and print them as plain text.
 
-`sub-extractor` uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to fetch a
+`youtube-subtitle-extractor` uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to fetch a
 video's captions in JSON3 format (`json3`), then converts that structured
 subtitle data into clean, normalized plaintext suitable for piping into other
 tools, transcripts, or summarizers.
@@ -25,12 +25,12 @@ uv sync
 uv pip install -e .
 ```
 
-This installs the `sub-extractor` console script into the active environment.
+This installs the `youtube-subtitle-extractor` console script into the active environment.
 
 ## Usage
 
 ```bash
-sub-extractor "https://www.youtube.com/watch?v=VIDEO_ID"
+youtube-subtitle-extractor "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
 ### Options
@@ -44,17 +44,17 @@ sub-extractor "https://www.youtube.com/watch?v=VIDEO_ID"
 
 ```bash
 # Default English subtitles
-sub-extractor "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+youtube-subtitle-extractor "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 
 # Write it to a file
-sub-extractor "https://www.youtube.com/watch?v=dQw4w9WgXcQ" > extracted.txt
+youtube-subtitle-extractor "https://www.youtube.com/watch?v=dQw4w9WgXcQ" > extracted.txt
 
 # Spanish auto-generated captions
-sub-extractor --lang es "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+youtube-subtitle-extractor --lang es "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 
 # Pipe the transcript into another tool
-sub-extractor "https://www.youtube.com/watch?v=..." | wc -w
+youtube-subtitle-extractor "https://www.youtube.com/watch?v=..." | wc -w
 ```
 
 ## How it works
@@ -83,7 +83,7 @@ sub-extractor "https://www.youtube.com/watch?v=..." | wc -w
 
 ## Code documentation
 
-### `src/sub_extractor/main.py`
+### `src/youtube_subtitle_extractor/main.py`
 
 #### `parse_json3_to_text(json3_path: pathlib.Path) -> str`
 
@@ -98,7 +98,7 @@ Reads a JSON3 subtitle file and returns normalized plaintext.
 
 #### `main() -> None`
 
-The CLI entry point (registered as `sub-extractor` in `pyproject.toml`).
+The CLI entry point (registered as `youtube-subtitle-extractor` in `pyproject.toml`).
 
 - Parses command-line arguments (`url`, `--lang`).
 - Configures and runs `yt_dlp.YoutubeDL` inside a
@@ -108,7 +108,7 @@ The CLI entry point (registered as `sub-extractor` in `pyproject.toml`).
   error messages to stderr and non-zero exit codes.
 - Prints the final plaintext to stdout.
 
-### `src/sub_extractor/__init__.py`
+### `src/youtube_subtitle_extractor/__init__.py`
 
 Package marker exposing `__version__`.
 

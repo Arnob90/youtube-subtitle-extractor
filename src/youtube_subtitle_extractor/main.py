@@ -1,4 +1,4 @@
-"""Sub-Extractor CLI: download YouTube subtitles and print as plaintext."""
+"""YouTube Subtitle Extractor CLI: download YouTube subtitles and print as plaintext."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def parse_json3_to_text(json3_path: pathlib.Path) -> str:
 def main() -> None:
     """Download YouTube subtitles in json3 and print them as plaintext."""
     parser = argparse.ArgumentParser(
-        prog="sub-extractor",
+        prog="youtube-subtitle-extractor",
         description="Extract YouTube subtitles as plaintext.",
     )
     parser.add_argument(

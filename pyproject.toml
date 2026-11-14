@@ -1,5 +1,5 @@
 [project]
-name = "sub-extractor"
+name = "youtube-subtitle-extractor"
 version = "0.1.0"
 description = "Download YouTube subtitles (json3) and print them as plaintext."
 readme = "README.md"
@@ -10,7 +10,7 @@ dependencies = [
 ]
 
 [project.scripts]
-sub-extractor = "sub_extractor.main:main"
+youtube-subtitle-extractor = "youtube_subtitle_extractor.main:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

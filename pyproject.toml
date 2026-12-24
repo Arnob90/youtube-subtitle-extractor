@@ -1,18 +1,15 @@
 [project]
 name = "youtube-subtitle-extractor"
-version = "0.2.0"
+version = "0.3.0"
 description = "Download YouTube subtitles (json3) and print them as plaintext."
 readme = "README.md"
 authors = [{ name = "Arnob90", email = "arnob8066@gmail.com" }]
 requires-python = ">=3.14"
-dependencies = [
-    "deno>=2.9.10",
-    "yt-dlp[curl-cffi,default]>=2026.12.12",
-]
+dependencies = ["deno>=2.9.10", "yt-dlp[curl-cffi,default]>=2026.12.12"]
 
 [project.scripts]
 youtube-subtitle-extractor = "youtube_subtitle_extractor.main:main"
 
 [build-system]
-requires = ["uv_build>=0.13.7,<0.14.0"]
+requires = ["uv_build>=0.13.7"]
 build-backend = "uv_build"

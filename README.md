@@ -1,112 +1,138 @@
 # youtube-subtitle-extractor
 
-Download YouTube subtitles and print them as plain text.
+Download YouTube subtitles in SRT format and convert them to clean plaintext.
 
-`youtube-subtitle-extractor` uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to fetch a
-video's captions in JSON3 format (`json3`), then converts that structured
-subtitle data into clean, normalized plaintext suitable for piping into other
-tools, transcripts, or summarizers.
+`youtube-subtitle-extractor` uses [yt-dlp](https://github.com/yt-dlp/yt-dlp) to fetch
+subtitles for one or more YouTube video or playlist URLs in `.srt` format, then
+converts them into cleaned `.txt` files—removing cue numbers, timestamps, HTML
+formatting tags, HTML entities, and consecutive duplicate lines commonly found
+in YouTube auto-captions.
 
 ## Features
 
-- Downloads **manual** or **auto-generated** captions (falls back to
-  auto-generated when no manual subtitles exist).
-- Outputs a single block of whitespace-normalized plaintext to stdout — no
-  JSON artifacts, no embedded newlines.
-- Supports language selection via `--lang`.
-- Never downloads the video itself (`skip_download`); only the subtitle track
-  is fetched.
-- Runs in a temporary directory that is cleaned up automatically.
+- Supports **manual** (`--write-subs`) and **auto-generated**
+  (`--write-auto-subs`) subtitles, or both (manual with auto-sub fallback).
+- Accepts one or more video or playlist URLs in a single run.
+- Supports single or multiple language codes via `--lang` (e.g. `en`, `en,bn`,
+  `all,-live_chat`).
+- Automatically converts non-SRT subtitle formats (such as VTT) to `.srt` when
+  `ffmpeg` is installed.
+- Outputs cleaned `.txt` files (and keeps the `.srt` files by default, or
+  deletes them with `--delete-srt`).
+- Optionally joins all lines into a single paragraph (`--join`).
+- Never downloads the video itself (`skip_download`); only subtitle tracks are
+  fetched into a temporary directory before saving to the output directory.
 
 ## Installation
+
+### From AUR (Arch Linux)
+
+```bash
+yay -S youtube-subtitle-extractor
+```
+
+### From source
 
 ```bash
 uv sync
 uv pip install -e .
 ```
 
-This installs the `youtube-subtitle-extractor` console script into the active environment.
+This installs the `youtube-subtitle-extractor` console script into the active
+environment.
 
 ## Usage
 
 ```bash
-youtube-subtitle-extractor "https://www.youtube.com/watch?v=VIDEO_ID"
+youtube-subtitle-extractor [OPTIONS] URL [URL ...]
 ```
 
 ### Options
 
 | Option | Description | Default |
-|--------|-------------|---------|
-| `url` | YouTube video URL (positional, required) | — |
-| `--lang` | Subtitle language code (e.g. `en`, `es`, `ja`) | `en` |
+| -------- | ------------- | --------- |
+| `urls` | One or more YouTube video or playlist URLs (positional, required) | — |
+| `--write-subs`, `--write-sub` | Download manually uploaded subtitles | Enabled if neither flag is passed |
+| `--write-auto-subs`, `--write-auto-sub` | Download auto-generated subtitles | Off |
+| `--lang`, `--sub-langs` | Comma-separated subtitle language code(s) (e.g. `en`, `en,bn`, `all,-live_chat`) | `en` |
+| `-o`, `--output-dir` | Directory to save the output files | `.` (current directory) |
+| `--delete-srt` | Delete the `.srt` file(s) after converting to `.txt` | Off (keep `.srt`) |
+| `--join` | Join all subtitle lines into a single paragraph instead of one line per cue | Off |
+| `--no-playlist` | Download only the single video if the URL includes a playlist | Off |
 
 ### Examples
 
 ```bash
-# Default English subtitles
-youtube-subtitle-extractor "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+# Manual English subtitles (keeps both .srt and .txt)
+youtube-subtitle-extractor --write-subs --lang en "https://www.youtube.com/watch?v=VIDEO_ID"
 
+# Auto-generated English subtitles, single paragraph, delete .srt after converting
+youtube-subtitle-extractor --write-auto-subs --lang en --join --delete-srt "https://www.youtube.com/watch?v=VIDEO_ID"
 
-# Write it to a file
-youtube-subtitle-extractor "https://www.youtube.com/watch?v=dQw4w9WgXcQ" > extracted.txt
+# Manual subs with auto-sub fallback, multiple languages, custom output directory
+youtube-subtitle-extractor --write-subs --write-auto-subs --lang en,bn -o ./transcripts "URL1" "URL2"
 
-# Spanish auto-generated captions
-youtube-subtitle-extractor --lang es "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-
-# Pipe the transcript into another tool
-youtube-subtitle-extractor "https://www.youtube.com/watch?v=..." | wc -w
+# Single video only even if the URL contains a playlist parameter
+youtube-subtitle-extractor --write-auto-subs --no-playlist "https://www.youtube.com/watch?v=VIDEO_ID&list=LIST_ID"
 ```
 
 ## How it works
 
-1. `main()` parses the URL and optional `--lang` via `argparse`.
-2. A `yt_dlp.YoutubeDL` instance is configured with:
+1. `parse_args()` parses URLs and CLI options via `argparse`. If neither
+   `--write-subs` nor `--write-auto-subs` is specified, it defaults to
+   `--write-subs`.
+2. A `yt_dlp.YoutubeDL` instance is configured inside a
+   `tempfile.TemporaryDirectory` context manager with:
    - `skip_download=True` — fetch subtitles only, not the video.
-   - `writesubs=True`, `writeautomaticsub=True` — download manual captions,
-     falling back to auto-generated ones.
-   - `subtitlesformat="json3"` — request the JSON3 subtitle format.
-   - `subtitleslangs=[lang]` — the requested language code.
-   - `outtmpl` pointing at a `tempfile.TemporaryDirectory` so the `.json3`
-     file is written to a scratch location and cleaned up afterwards.
-3. `yt-dlp` downloads the subtitle track. Any `YoutubeDLError` (bad URL,
-   network failure, unavailable video) is caught and reported to stderr with
-   exit code 1.
-4. If no `.json3` file was produced (e.g. the video has no captions in the
-   requested language), the program prints an error and exits 1.
-5. `parse_json3_to_text()` reads the JSON3 file and extracts plaintext:
-   - Iterates over the top-level `events` list.
-   - For each event containing `segs`, collects the `utf8` text of every
-     segment, replacing internal newlines with spaces.
-   - Joins all segments and normalizes whitespace via `" ".join(
-     "".join(segments).split())`.
-6. The resulting plaintext is printed to stdout.
+   - `writesubtitles` / `writeautomaticsub` — set from `--write-subs` and
+     `--write-auto-subs`.
+   - `subtitleslangs` — parsed list of language codes from `--lang`.
+   - `subtitlesformat="srt/vtt/best"` — prefer SRT directly, falling back to
+     VTT or the best available format.
+   - `noplaylist` — controlled by `--no-playlist`.
+   - `FFmpegSubtitlesConvertor` postprocessor (`format="srt"`,
+     `when="before_dl"`) when `ffmpeg` is found on `PATH`.
+   - `outtmpl` pointing at the temporary directory so only subtitles fetched
+     during the current run are processed and scratch files are cleaned up
+     automatically.
+3. If no `.srt` files were produced, the program reports an error to stderr
+   (noting if non-SRT files were downloaded without `ffmpeg` installed) and
+   exits with code 1.
+4. `srt_to_plaintext()` parses each `.srt` file:
+   - Reads the file with `utf-8-sig` encoding (`errors="replace"`).
+   - Splits content into cue blocks and locates each block's timestamp line so
+     numeric cue indices are safely ignored.
+   - Strips formatting/HTML tags (e.g. `<i>`, `<font>`, `<c>`), decodes HTML
+     entities, and collapses internal whitespace.
+   - Skips empty lines and consecutive duplicate lines (common in YouTube
+     auto-captions).
+   - Joins lines with `\n` (or `" "` when `--join` is passed).
+5. Writes each `.txt` file to the output directory and moves the matching
+   `.srt` file there unless `--delete-srt` is set.
 
 ## Code documentation
 
 ### `src/youtube_subtitle_extractor/main.py`
 
-#### `parse_json3_to_text(json3_path: pathlib.Path) -> str`
+#### `srt_to_plaintext(srt_path: Path, join_lines: bool = False) -> str`
 
-Reads a JSON3 subtitle file and returns normalized plaintext.
+Parses an SRT file and returns cleaned plaintext.
 
-- **Parameters:** `json3_path` — path to the `.json3` file produced by
-  yt-dlp.
-- **Returns:** a single string of whitespace-normalized text.
-- **Algorithm:** mirrors the logic of the original prototype
-  (`examples/prototype.py`): collect `utf8` text from every segment in every
-  event, replace newlines with spaces, then collapse all whitespace.
+- **Parameters:**
+  - `srt_path` — path to the `.srt` file produced by `yt-dlp`.
+  - `join_lines` — when `True`, joins cues with spaces instead of newlines.
+- **Returns:** cleaned plaintext string.
+
+#### `parse_args() -> argparse.Namespace`
+
+Defines and parses all CLI flags and positional URL arguments.
 
 #### `main() -> None`
 
-The CLI entry point (registered as `youtube-subtitle-extractor` in `pyproject.toml`).
-
-- Parses command-line arguments (`url`, `--lang`).
-- Configures and runs `yt_dlp.YoutubeDL` inside a
-  `tempfile.TemporaryDirectory` context manager, so the downloaded `.json3`
-  file is always cleaned up — even on error paths that exit the process.
-- Handles `YoutubeDLError` and the missing-subtitle-file case with clean
-  error messages to stderr and non-zero exit codes.
-- Prints the final plaintext to stdout.
+The CLI entry point (registered as `youtube-subtitle-extractor` in
+`pyproject.toml`). Configures and runs `yt_dlp.YoutubeDL` in a temporary
+directory, converts downloaded `.srt` files via `srt_to_plaintext()`, saves
+outputs to `--output-dir`, and handles missing subtitles or missing `ffmpeg`.
 
 ### `src/youtube_subtitle_extractor/__init__.py`
 
@@ -116,6 +142,12 @@ Package marker exposing `__version__`.
 
 - Python >= 3.14
 - `yt-dlp` (declared in `pyproject.toml`)
+- `ffmpeg` *(optional, recommended)* — converts non-SRT formats (like VTT) to
+  `.srt` when YouTube does not serve `.srt` directly
+
+## License
+
+MIT — see `LICENSE`.
 
 ## Author
 

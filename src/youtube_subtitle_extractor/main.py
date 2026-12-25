@@ -102,7 +102,29 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Download only the single video if the URL includes a playlist.",
     )
+    parser.add_argument(
+        "--cookies-from-browser",
+        help="Load cookies from a browser (e.g. chrome, firefox) for private videos.",
+    )
     return parser.parse_args()
+
+
+def parse_cookies_from_browser(
+    value: str,
+) -> tuple[str, str | None, str | None, str | None]:
+    m = re.fullmatch(
+        r"(?P<name>[^+:]+)(?:\+(?P<keyring>[^:]+))?(?::(?!:)(?P<profile>.+?))?(?:::(?P<container>.+))?",
+        value.strip(),
+    )
+    if not m:
+        raise ValueError(f"Invalid --cookies-from-browser value: {value!r}")
+    keyring = m.group("keyring")
+    return (
+        m.group("name").lower(),
+        m.group("profile"),
+        keyring.upper() if keyring else None,
+        m.group("container"),
+    )
 
 
 def main() -> None:
@@ -133,6 +155,10 @@ def main() -> None:
             "noplaylist": args.no_playlist,
             "ignoreerrors": True,
         }
+        if args.cookies_from_browser:
+            ydl_opts["cookiesfrombrowser"] = parse_cookies_from_browser(
+                args.cookies_from_browser
+            )
 
         # Convert non-SRT formats (e.g. VTT) to SRT if ffmpeg is available
         if has_ffmpeg:

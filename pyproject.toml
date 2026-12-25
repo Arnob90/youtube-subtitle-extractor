@@ -1,6 +1,6 @@
 [project]
 name = "youtube-subtitle-extractor"
-version = "0.3.0"
+version = "0.4.0"
 description = "Download YouTube subtitles (json3) and print them as plaintext."
 readme = "README.md"
 authors = [{ name = "Arnob90", email = "arnob8066@gmail.com" }]
